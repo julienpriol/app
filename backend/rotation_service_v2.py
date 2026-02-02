@@ -83,6 +83,11 @@ class RobustRotationService:
     
     async def start(self):
         """Initialize browser"""
+        import os
+        # Use custom browser path if set
+        browser_path = os.environ.get('PLAYWRIGHT_BROWSERS_PATH', '/pw-browsers')
+        os.environ['PLAYWRIGHT_BROWSERS_PATH'] = browser_path
+        
         self.playwright = await async_playwright().start()
         self.browser = await self.playwright.chromium.launch(
             headless=self.headless,

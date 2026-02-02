@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Shield, Key, Home, Settings, LogOut, Menu, X, Plus } from 'lucide-react';
+import { Shield, Key, Home, Settings, LogOut, Menu, X, Plus, Folder, Wand2, History } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 
 const navItems = [
   { path: '/dashboard', label: 'Dashboard', icon: Home },
   { path: '/vault', label: 'Vault', icon: Key },
-  { path: '/generator', label: 'Generator', icon: Shield },
+  { path: '/folders', label: 'Folders', icon: Folder },
+  { path: '/generator', label: 'Generator', icon: Wand2 },
+  { path: '/logs', label: 'Rotation Logs', icon: History },
   { path: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -38,23 +40,25 @@ export function Sidebar({ onAddPassword }) {
       </div>
 
       {/* Add Password Button */}
-      <div className="p-4">
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => {
-            onAddPassword?.();
-            setIsMobileOpen(false);
-          }}
-          className={`w-full bg-primary text-primary-foreground py-3 rounded-lg font-medium flex items-center justify-center gap-2 glow-primary hover:shadow-[0_0_30px_rgba(37,99,235,0.4)] transition-shadow ${
-            isCollapsed ? 'px-3' : 'px-4'
-          }`}
-          data-testid="add-password-sidebar-btn"
-        >
-          <Plus className="w-5 h-5" />
-          {!isCollapsed && <span>Add Password</span>}
-        </motion.button>
-      </div>
+      {onAddPassword && (
+        <div className="p-4">
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={() => {
+              onAddPassword?.();
+              setIsMobileOpen(false);
+            }}
+            className={`w-full bg-primary text-primary-foreground py-3 rounded-lg font-medium flex items-center justify-center gap-2 glow-primary hover:shadow-[0_0_30px_rgba(37,99,235,0.4)] transition-shadow ${
+              isCollapsed ? 'px-3' : 'px-4'
+            }`}
+            data-testid="add-password-sidebar-btn"
+          >
+            <Plus className="w-5 h-5" />
+            {!isCollapsed && <span>Add Password</span>}
+          </motion.button>
+        </div>
+      )}
 
       {/* Navigation */}
       <nav className="flex-1 p-4 space-y-2">

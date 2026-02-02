@@ -323,7 +323,10 @@ export function RotationLogsPage() {
           ) : filteredLogs.length > 0 ? (
             <div className="space-y-3">
               {filteredLogs.map((log, i) => {
-                const config = statusConfig[log.status] || statusConfig.failed;
+                let config = statusConfig[log.status] || statusConfig.failed;
+                // Override for test methods
+                if (log.method === 'test_dry_run') config = statusConfig.test_dry_run;
+                if (log.method === 'test_full') config = statusConfig.test_full;
                 const StatusIcon = config.icon;
                 
                 return (

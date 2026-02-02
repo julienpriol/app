@@ -1,51 +1,45 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Filter, Plus, Key, Grid3X3, List, X } from 'lucide-react';
+import { Search, Plus, Key, Grid3X3, List, X, Folder } from 'lucide-react';
 import { Sidebar } from '@/components/Sidebar';
 import { PasswordCard } from '@/components/PasswordCard';
 import { PasswordModal } from '@/components/PasswordModal';
-import { passwordsAPI, categoriesAPI } from '@/lib/api';
+import { passwordsAPI, foldersAPI } from '@/lib/api';
 import { toast } from 'sonner';
-
-const defaultCategories = [
-  { value: 'all', label: 'All', icon: '📊' },
-  { value: 'general', label: 'General', icon: '🔑' },
-  { value: 'social', label: 'Social', icon: '💬' },
-  { value: 'finance', label: 'Finance', icon: '💳' },
-  { value: 'work', label: 'Work', icon: '💼' },
-  { value: 'shopping', label: 'Shopping', icon: '🛒' },
-  { value: 'entertainment', label: 'Entertainment', icon: '🎮' },
-];
 
 export function VaultPage() {
   const [passwords, setPasswords] = useState([]);
+  const [folders, setFolders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedFolder, setSelectedFolder] = useState('all');
   const [viewMode, setViewMode] = useState('grid');
   const [showModal, setShowModal] = useState(false);
   const [editEntry, setEditEntry] = useState(null);
-  const [showFilters, setShowFilters] = useState(false);
 
-  const fetchPasswords = useCallback(async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await passwordsAPI.getAll(
-        selectedCategory !== 'all' ? selectedCategory : undefined,
-        search || undefined
-      );
-      setPasswords(response.data);
+      const [passwordsRes, foldersRes] = await Promise.all([
+        passwordsAPI.getAll(
+          selectedFolder !== 'all' ? selectedFolder : undefined,
+          search || undefined
+        ),
+        foldersAPI.getAll()
+      ]);
+      setPasswords(passwordsRes.data);
+      setFolders(foldersRes.data);
     } catch (error) {
       toast.error('Failed to load passwords');
     } finally {
       setLoading(false);
     }
-  }, [selectedCategory, search]);
+  }, [selectedFolder, search]);
 
   useEffect(() => {
-    const debounce = setTimeout(fetchPasswords, 300);
+    const debounce = setTimeout(fetchData, 300);
     return () => clearTimeout(debounce);
-  }, [fetchPasswords]);
+  }, [fetchData]);
 
   const handleEdit = (entry) => {
     setEditEntry(entry);
@@ -57,9 +51,19 @@ export function VaultPage() {
     try {
       await passwordsAPI.delete(id);
       toast.success('Password deleted');
-      fetchPasswords();
+      fetchData();
     } catch (error) {
       toast.error('Failed to delete password');
+    }
+  };
+
+  const handleRotate = async (id) => {
+    try {
+      await passwordsAPI.rotate(id);
+      toast.success('Rotation queued');
+      fetchData();
+    } catch (error) {
+      toast.error('Failed to queue rotation');
     }
   };
 
@@ -113,16 +117,6 @@ export function VaultPage() {
                   </button>
                 )}
               </div>
-              
-              <button
-                onClick={() => setShowFilters(!showFilters)}
-                className={`p-3 border rounded-lg transition-colors ${
-                  showFilters ? 'bg-primary/20 border-primary' : 'bg-card border-border hover:border-primary/50'
-                }`}
-                data-testid="toggle-filters-btn"
-              >
-                <Filter className="w-5 h-5" />
-              </button>
 
               <div className="hidden sm:flex border border-border rounded-lg overflow-hidden">
                 <button
@@ -153,40 +147,54 @@ export function VaultPage() {
               </motion.button>
             </div>
 
-            {/* Category Filters */}
-            <AnimatePresence>
-              {showFilters && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className="flex flex-wrap gap-2"
+            {/* Folder Filters */}
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => setSelectedFolder('all')}
+                className={`px-4 py-2 rounded-lg text-sm flex items-center gap-2 transition-colors ${
+                  selectedFolder === 'all'
+                    ? 'bg-primary/20 border border-primary text-primary'
+                    : 'bg-card border border-border hover:border-primary/50'
+                }`}
+                data-testid="filter-all"
+              >
+                <span>📊</span>
+                <span>All</span>
+              </button>
+              <button
+                onClick={() => setSelectedFolder('none')}
+                className={`px-4 py-2 rounded-lg text-sm flex items-center gap-2 transition-colors ${
+                  selectedFolder === 'none'
+                    ? 'bg-primary/20 border border-primary text-primary'
+                    : 'bg-card border border-border hover:border-primary/50'
+                }`}
+                data-testid="filter-none"
+              >
+                <span>📁</span>
+                <span>No Folder</span>
+              </button>
+              {folders.map((folder) => (
+                <button
+                  key={folder.id}
+                  onClick={() => setSelectedFolder(folder.id)}
+                  className={`px-4 py-2 rounded-lg text-sm flex items-center gap-2 transition-colors ${
+                    selectedFolder === folder.id
+                      ? 'bg-primary/20 border border-primary text-primary'
+                      : 'bg-card border border-border hover:border-primary/50'
+                  }`}
+                  data-testid={`filter-${folder.id}`}
                 >
-                  {defaultCategories.map((cat) => (
-                    <button
-                      key={cat.value}
-                      onClick={() => setSelectedCategory(cat.value)}
-                      className={`px-4 py-2 rounded-lg text-sm flex items-center gap-2 transition-colors ${
-                        selectedCategory === cat.value
-                          ? 'bg-primary/20 border border-primary text-primary'
-                          : 'bg-card border border-border hover:border-primary/50'
-                      }`}
-                      data-testid={`filter-${cat.value}`}
-                    >
-                      <span>{cat.icon}</span>
-                      <span>{cat.label}</span>
-                    </button>
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
+                  <Folder className="w-4 h-4" />
+                  <span>{folder.name}</span>
+                </button>
+              ))}
+            </div>
           </motion.div>
 
           {/* Results Count */}
           {!loading && (
             <p className="text-sm text-muted-foreground mb-6">
               {passwords.length} password{passwords.length !== 1 ? 's' : ''} found
-              {selectedCategory !== 'all' && ` in ${selectedCategory}`}
               {search && ` matching "${search}"`}
             </p>
           )}
@@ -212,6 +220,7 @@ export function VaultPage() {
                     entry={entry}
                     onEdit={handleEdit}
                     onDelete={handleDelete}
+                    onRotate={handleRotate}
                   />
                 ))}
               </AnimatePresence>
@@ -224,14 +233,14 @@ export function VaultPage() {
             >
               <Key className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
               <h3 className="text-xl font-heading font-semibold mb-2">
-                {search || selectedCategory !== 'all' ? 'No matches found' : 'No passwords yet'}
+                {search || selectedFolder !== 'all' ? 'No matches found' : 'No passwords yet'}
               </h3>
               <p className="text-muted-foreground mb-6">
-                {search || selectedCategory !== 'all'
+                {search || selectedFolder !== 'all'
                   ? 'Try adjusting your search or filters'
                   : 'Start adding passwords to your vault'}
               </p>
-              {!search && selectedCategory === 'all' && (
+              {!search && selectedFolder === 'all' && (
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
@@ -251,7 +260,7 @@ export function VaultPage() {
       <PasswordModal
         isOpen={showModal}
         onClose={handleModalClose}
-        onSuccess={fetchPasswords}
+        onSuccess={fetchData}
         editEntry={editEntry}
       />
     </div>

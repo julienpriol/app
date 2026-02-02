@@ -76,9 +76,11 @@ export const passwordsAPI = {
   getLogs: (id) => api.get(`/passwords/${id}/logs`),
 };
 
-// Rotation logs
+// Rotation
 export const rotationAPI = {
   getAllLogs: () => api.get('/rotation-logs'),
+  testRotation: (data) => api.post('/rotation/test', data),
+  getScreenshot: (filename) => `${API_URL}/rotation/screenshots/${filename}`,
 };
 
 // Dashboard

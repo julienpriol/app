@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Eye, EyeOff, Wand2, Globe, Clock, RotateCcw, AlertTriangle } from 'lucide-react';
+import { X, Eye, EyeOff, Wand2, Globe, Clock, RotateCcw, CheckCircle, AlertTriangle } from 'lucide-react';
 import { PasswordGenerator } from './PasswordGenerator';
 import { passwordsAPI, foldersAPI } from '@/lib/api';
-import { encryptPassword, getSessionKey, isEncryptionReady } from '@/lib/encryption';
 import { toast } from 'sonner';
 
 export function PasswordModal({ isOpen, onClose, onSuccess, editEntry = null }) {
@@ -34,7 +33,7 @@ export function PasswordModal({ isOpen, onClose, onSuccess, editEntry = null }) 
         title: editEntry.title,
         url: editEntry.url || '',
         username: editEntry.username,
-        password: '', // Don't prefill - user must enter new if changing
+        password: editEntry.password || '',
         folder_id: editEntry.folder_id || null,
         rotation_days: editEntry.rotation_days,
         notes: editEntry.notes || '',
@@ -75,16 +74,9 @@ export function PasswordModal({ isOpen, onClose, onSuccess, editEntry = null }) 
       return;
     }
 
-    if (!isEncryptionReady()) {
-      toast.error('Encryption not ready. Please log in again.');
-      return;
-    }
-
     setLoading(true);
     try {
-      const encryptionKey = getSessionKey();
-      
-      let payload = {
+      const payload = {
         title: formData.title,
         url: formData.url,
         username: formData.username,
@@ -94,11 +86,8 @@ export function PasswordModal({ isOpen, onClose, onSuccess, editEntry = null }) 
         auto_rotate: formData.auto_rotate,
       };
 
-      // Only encrypt password if provided (for new or changed passwords)
       if (formData.password) {
-        const { encryptedPassword, iv } = await encryptPassword(formData.password, encryptionKey);
-        payload.encrypted_password = encryptedPassword;
-        payload.encrypted_iv = iv;
+        payload.password = formData.password;
       }
 
       if (editEntry) {
@@ -122,15 +111,24 @@ export function PasswordModal({ isOpen, onClose, onSuccess, editEntry = null }) 
     setShowGenerator(false);
   };
 
-  // Get folder rotation days when folder changes
   const handleFolderChange = (folderId) => {
     const folder = folders.find(f => f.id === folderId);
     setFormData({
       ...formData,
-      folder_id: folderId,
+      folder_id: folderId || null,
       rotation_days: folder ? folder.rotation_days : formData.rotation_days,
     });
   };
+
+  const isSiteSupported = (url) => {
+    if (!url) return false;
+    const supportedDomains = ['google.com', 'gmail.com', 'facebook.com', 'twitter.com', 'x.com',
+      'instagram.com', 'linkedin.com', 'github.com', 'amazon.com', 'netflix.com', 'spotify.com', 'dropbox.com'];
+    const domain = url.toLowerCase().replace(/^https?:\/\//, '').replace('www.', '').split('/')[0];
+    return supportedDomains.some(d => domain.includes(d));
+  };
+
+  const supported = isSiteSupported(formData.url);
 
   if (!isOpen) return null;
 
@@ -156,11 +154,7 @@ export function PasswordModal({ isOpen, onClose, onSuccess, editEntry = null }) 
             <h2 className="text-xl font-heading font-semibold">
               {editEntry ? 'Edit Password' : 'Add New Password'}
             </h2>
-            <button
-              onClick={onClose}
-              className="p-2 hover:bg-white/5 rounded-lg transition-colors"
-              data-testid="close-modal-btn"
-            >
+            <button onClick={onClose} className="p-2 hover:bg-white/5 rounded-lg transition-colors" data-testid="close-modal-btn">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -193,6 +187,21 @@ export function PasswordModal({ isOpen, onClose, onSuccess, editEntry = null }) 
                 className="w-full bg-secondary/50 border border-border rounded-lg px-4 py-3 focus:border-primary focus:ring-1 focus:ring-primary/50 transition-colors"
                 data-testid="password-url-input"
               />
+              {formData.url && (
+                <div className={`mt-2 flex items-center gap-2 text-sm ${supported ? 'text-green-500' : 'text-yellow-500'}`}>
+                  {supported ? (
+                    <>
+                      <CheckCircle className="w-4 h-4" />
+                      <span>Auto-rotation supported for this site</span>
+                    </>
+                  ) : (
+                    <>
+                      <AlertTriangle className="w-4 h-4" />
+                      <span>Manual rotation required for this site</span>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Username */}
@@ -291,24 +300,27 @@ export function PasswordModal({ isOpen, onClose, onSuccess, editEntry = null }) 
                     Auto-Rotate Password
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Automatically rotate this password every {formData.rotation_days || 30} days
+                    {supported 
+                      ? `Automatically change this password every ${formData.rotation_days || 30} days`
+                      : 'You will be reminded to change this password manually'
+                    }
                   </p>
                 </div>
               </label>
             </div>
 
-            {/* Custom Rotation Override */}
+            {/* Custom Rotation */}
             {formData.auto_rotate && (
               <div>
                 <label className="block text-sm font-medium mb-2 flex items-center gap-2">
                   <Clock className="w-4 h-4 text-primary" />
-                  Custom Rotation Period (optional)
+                  Custom Rotation Period (days)
                 </label>
                 <input
                   type="number"
                   value={formData.rotation_days || ''}
                   onChange={(e) => setFormData({ ...formData, rotation_days: e.target.value ? parseInt(e.target.value) : null })}
-                  placeholder={`Default: ${folders.find(f => f.id === formData.folder_id)?.rotation_days || 30} days from folder`}
+                  placeholder="30"
                   min="1"
                   max="365"
                   className="w-full bg-secondary/50 border border-border rounded-lg px-4 py-3 focus:border-primary focus:ring-1 focus:ring-primary/50 transition-colors"
@@ -330,15 +342,6 @@ export function PasswordModal({ isOpen, onClose, onSuccess, editEntry = null }) 
               />
             </div>
 
-            {/* Encryption Notice */}
-            <div className="flex items-start gap-2 p-3 bg-green-500/10 border border-green-500/20 rounded-lg">
-              <AlertTriangle className="w-4 h-4 text-green-500 mt-0.5 flex-shrink-0" />
-              <p className="text-xs text-green-400">
-                Your password is encrypted on your device before being sent to the server.
-                Only you can decrypt it.
-              </p>
-            </div>
-
             {/* Actions */}
             <div className="flex gap-3 pt-4">
               <button
@@ -357,7 +360,7 @@ export function PasswordModal({ isOpen, onClose, onSuccess, editEntry = null }) 
                 className="flex-1 bg-primary text-primary-foreground py-3 px-4 rounded-lg font-medium glow-primary hover:shadow-[0_0_30px_rgba(37,99,235,0.4)] transition-shadow disabled:opacity-50"
                 data-testid="save-password-btn"
               >
-                {loading ? 'Encrypting...' : editEntry ? 'Update' : 'Add Password'}
+                {loading ? 'Saving...' : editEntry ? 'Update' : 'Add Password'}
               </motion.button>
             </div>
           </form>

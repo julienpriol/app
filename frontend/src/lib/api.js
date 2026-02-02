@@ -73,10 +73,6 @@ export const passwordsAPI = {
   
   // Rotation
   rotate: (id) => api.post(`/passwords/${id}/rotate`),
-  markRotated: (id, encryptedPassword, encryptedIv) => 
-    api.post(`/passwords/${id}/mark-rotated`, null, {
-      params: { new_encrypted_password: encryptedPassword, new_encrypted_iv: encryptedIv }
-    }),
   getLogs: (id) => api.get(`/passwords/${id}/logs`),
 };
 

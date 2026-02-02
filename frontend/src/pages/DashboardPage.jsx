@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Key, Shield, TrendingUp, Plus, Search, Filter } from 'lucide-react';
+import { Key, Shield, TrendingUp, Plus } from 'lucide-react';
 import { Sidebar } from '@/components/Sidebar';
 import { PasswordCard } from '@/components/PasswordCard';
 import { PasswordModal } from '@/components/PasswordModal';

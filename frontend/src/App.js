@@ -10,13 +10,38 @@ import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
+import { Verify2FAPage } from '@/pages/Verify2FAPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { VaultPage } from '@/pages/VaultPage';
+import { FoldersPage } from '@/pages/FoldersPage';
 import { GeneratorPage } from '@/pages/GeneratorPage';
+import { RotationLogsPage } from '@/pages/RotationLogsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 
 function PublicRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, requires2FA } = useAuth();
+  
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+  
+  if (requires2FA) {
+    return <Navigate to="/verify-2fa" replace />;
+  }
+  
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  
+  return children;
+}
+
+function TwoFARoute({ children }) {
+  const { requires2FA, loading, isAuthenticated } = useAuth();
   
   if (loading) {
     return (
@@ -28,6 +53,10 @@ function PublicRoute({ children }) {
   
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
+  }
+  
+  if (!requires2FA) {
+    return <Navigate to="/login" replace />;
   }
   
   return children;
@@ -59,6 +88,13 @@ function App() {
             } />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            
+            {/* 2FA Route */}
+            <Route path="/verify-2fa" element={
+              <TwoFARoute>
+                <Verify2FAPage />
+              </TwoFARoute>
+            } />
 
             {/* Protected Routes */}
             <Route path="/dashboard" element={
@@ -71,9 +107,19 @@ function App() {
                 <VaultPage />
               </ProtectedRoute>
             } />
+            <Route path="/folders" element={
+              <ProtectedRoute>
+                <FoldersPage />
+              </ProtectedRoute>
+            } />
             <Route path="/generator" element={
               <ProtectedRoute>
                 <GeneratorPage />
+              </ProtectedRoute>
+            } />
+            <Route path="/logs" element={
+              <ProtectedRoute>
+                <RotationLogsPage />
               </ProtectedRoute>
             } />
             <Route path="/settings" element={

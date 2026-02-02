@@ -33,8 +33,8 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 24 hours
 # Password hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-# Security
-security = HTTPBearer()
+# Security - auto_error=False to handle 401 ourselves
+security = HTTPBearer(auto_error=False)
 
 # Encryption key for passwords (derived from user's master password)
 def get_encryption_key(master_password: str, salt: str) -> bytes:

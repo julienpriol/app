@@ -1,0 +1,175 @@
+{
+  "identity": {
+    "name": "LockInPass",
+    "mission": "The most secure, professional, and premium password manager for security-conscious professionals.",
+    "tone": "Secure, Stealth, Premium, Precision, Trustworthy",
+    "archetype": "The Performance Pro (Elite Security)",
+    "design_principles": [
+      "Fusion over Imitation: Mix Fintech precision with Cyber-security aesthetics.",
+      "Emotion First: Every interaction must feel 'locked' and 'secure'.",
+      "Content is King: Data clarity is paramount. Passwords are the crown jewels.",
+      "Zoom In: Focus on the details of the vault items.",
+      "Negative Space: Use space to create a feeling of calm control.",
+      "Contrast: High contrast for readability in dark mode."
+    ]
+  },
+  "theme": {
+    "mode": "dark",
+    "strategy": "Mandatory Dark Mode. No light mode toggle. The app lives in the shadows.",
+    "radius": "0.5rem"
+  },
+  "typography": {
+    "fonts": {
+      "heading": {
+        "family": "Outfit",
+        "url": "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap",
+        "usage": "Headings, Hero Text, Section Titles. Use weights 600/700 for impact, 300 for elegance."
+      },
+      "body": {
+        "family": "Manrope",
+        "url": "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&display=swap",
+        "usage": "Body text, UI labels, descriptions. Clean and readable."
+      },
+      "mono": {
+        "family": "JetBrains Mono",
+        "url": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap",
+        "usage": "Passwords, API Keys, Credit Card Numbers, Code Snippets."
+      }
+    },
+    "scale": {
+      "h1": "text-5xl md:text-7xl font-bold tracking-tight",
+      "h2": "text-3xl md:text-5xl font-semibold tracking-tight",
+      "h3": "text-2xl md:text-3xl font-medium",
+      "body": "text-base md:text-lg leading-relaxed text-muted-foreground",
+      "small": "text-sm font-medium tracking-wide uppercase text-muted-foreground"
+    }
+  },
+  "colors": {
+    "palette": {
+      "background": "#09090B",
+      "foreground": "#FAFAFA",
+      "card": "#18181B",
+      "card_foreground": "#FAFAFA",
+      "popover": "#09090B",
+      "popover_foreground": "#FAFAFA",
+      "primary": "#2563EB",
+      "primary_foreground": "#FAFAFA",
+      "secondary": "#27272A",
+      "secondary_foreground": "#FAFAFA",
+      "muted": "#27272A",
+      "muted_foreground": "#A1A1AA",
+      "accent": "#27272A",
+      "accent_foreground": "#FAFAFA",
+      "destructive": "#7F1D1D",
+      "destructive_foreground": "#FAFAFA",
+      "border": "#27272A",
+      "input": "#27272A",
+      "ring": "#2563EB"
+    },
+    "semantic": {
+      "success": "#10B981",
+      "warning": "#F59E0B",
+      "error": "#EF4444",
+      "info": "#3B82F6",
+      "security_high": "#10B981",
+      "security_medium": "#F59E0B",
+      "security_low": "#EF4444"
+    },
+    "gradients": {
+      "hero_glow": "radial-gradient(circle at center, rgba(37, 99, 235, 0.15) 0%, transparent 70%)",
+      "card_shine": "linear-gradient(145deg, rgba(255,255,255,0.05) 0%, transparent 100%)"
+    }
+  },
+  "layout": {
+    "spacing": {
+      "container_padding": "p-6 md:p-12 lg:p-24",
+      "section_gap": "gap-12 md:gap-24",
+      "item_gap": "gap-4 md:gap-6"
+    },
+    "grids": {
+      "landing": "grid grid-cols-1 md:grid-cols-12 gap-8",
+      "dashboard": "grid grid-cols-1 md:grid-cols-4 gap-6",
+      "vault": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+    },
+    "containers": {
+      "max_width": "max-w-7xl mx-auto"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_20px_rgba(37,99,235,0.3)] transition-all duration-300",
+      "secondary": "bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-white/10",
+      "ghost": "hover:bg-white/5 hover:text-white",
+      "outline": "border border-input bg-background hover:bg-accent hover:text-accent-foreground"
+    },
+    "cards": {
+      "style": "bg-card border border-border/50 shadow-xl backdrop-blur-sm",
+      "hover": "hover:border-primary/50 hover:shadow-[0_0_30px_rgba(37,99,235,0.1)] transition-all duration-500"
+    },
+    "inputs": {
+      "style": "bg-input/50 border-input focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all duration-300 placeholder:text-muted-foreground/50"
+    },
+    "navigation": {
+      "sidebar": "bg-card/50 backdrop-blur-xl border-r border-border/50 h-screen sticky top-0",
+      "navbar": "bg-background/80 backdrop-blur-md border-b border-border/50 sticky top-0 z-50"
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": "backdrop-blur-xl bg-black/40 border border-white/10",
+    "tracing_beam": "Use framer-motion to animate a gradient border around active cards.",
+    "grid_borders": "Use 'border-collapse' logic for data tables to look technical.",
+    "noise": "Add a subtle noise texture overlay (opacity 0.03) to the background to prevent banding and add 'film' quality."
+  },
+  "motion": {
+    "transitions": "transition-all duration-300 ease-out",
+    "hover_lift": "hover:-translate-y-1",
+    "page_transition": "initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.4 }}"
+  },
+  "images": {
+    "hero_background": {
+      "url": "https://images.pexels.com/photos/8108675/pexels-photo-8108675.jpeg",
+      "alt": "Abstract digital security background",
+      "usage": "Hero section background with heavy overlay (opacity 0.2)"
+    },
+    "feature_security": {
+      "url": "https://images.unsplash.com/photo-1696013910376-c56f76dd8178?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNTl8MHwxfHNlYXJjaHwxfHxzZWN1cmUlMjB0ZWNobm9sb2d5JTIwbG9jayUyMHNoaWVsZHxlbnwwfHx8fDE3NzAwNDM5NjV8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Secure lock concept",
+      "usage": "Security features section"
+    },
+    "feature_vault": {
+      "url": "https://images.pexels.com/photos/14066344/pexels-photo-14066344.jpeg",
+      "alt": "Digital vault abstract",
+      "usage": "Vault features section"
+    }
+  },
+  "icons": {
+    "library": "lucide-react",
+    "style": "Stroke width 1.5px for elegance. Size 20px or 24px."
+  },
+  "instructions_to_main_agent": [
+    "1. SETUP: Install 'lucide-react', 'framer-motion', 'clsx', 'tailwind-merge' immediately.",
+    "2. FONTS: Add Outfit, Manrope, and JetBrains Mono to index.html or import in CSS.",
+    "3. TAILWIND: Update tailwind.config.js with the colors and fonts defined above. FORCE DARK MODE.",
+    "4. LAYOUT: Build the Dashboard using a Sidebar Layout (Left Nav + Main Content Area).",
+    "5. COMPONENTS: Use Shadcn UI logic but override the styles with the 'Performance Pro' aesthetic defined here.",
+    "6. LANDING PAGE: Use the 'Tetris Grid' layout. Make it feel like a movie poster for a spy film.",
+    "7. CRITICAL: Ensure all inputs have 'type=password' where appropriate and use the 'eye' icon to toggle visibility.",
+    "8. DATA-TESTID: Add data-testid to all interactive elements (buttons, inputs, links)."
+  ],
+  "universal_guidelines": [
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur).",
+    "You MUST NOT apply universal transition. Eg: transition: all.",
+    "You MUST NOT center align the app container.",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations.",
+    "NEVER use AI assistant Emoji characters.",
+    "Every interaction needs micro-animations.",
+    "Use 2-3x more spacing than feels comfortable.",
+    "Subtle grain textures, noise overlays, custom cursors.",
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Components MUST use named exports.",
+    "Use sonner for toasts."
+  ]
+}

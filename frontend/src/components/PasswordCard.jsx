@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, Copy, Check, Globe, Pencil, Trash2, MoreVertical, Clock, RotateCcw, AlertTriangle } from 'lucide-react';\nimport { toast } from 'sonner';
+import { Eye, EyeOff, Copy, Check, Globe, Pencil, Trash2, MoreVertical, Clock, RotateCcw, AlertTriangle } from 'lucide-react';
+import { toast } from 'sonner';
 import { decryptPassword, getSessionKey, isEncryptionReady } from '@/lib/encryption';
 
 const statusColors = {

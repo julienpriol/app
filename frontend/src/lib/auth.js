@@ -1,6 +1,5 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 import { authAPI } from './api';
-import { deriveKey, setSessionKey, clearSessionKey } from './encryption';
 
 const AuthContext = createContext(null);
 
@@ -9,19 +8,6 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState(localStorage.getItem('token'));
   const [requires2FA, setRequires2FA] = useState(false);
-  const [encryptionReady, setEncryptionReady] = useState(false);
-
-  const setupEncryption = useCallback(async (masterPassword, userId) => {
-    try {
-      // Use userId as salt for key derivation
-      const key = await deriveKey(masterPassword, userId);
-      setSessionKey(key, userId);
-      setEncryptionReady(true);
-    } catch (error) {
-      console.error('Failed to setup encryption:', error);
-      setEncryptionReady(false);
-    }
-  }, []);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -54,17 +40,12 @@ export function AuthProvider({ children }) {
     
     if (requires_2fa) {
       setRequires2FA(true);
-      // Store password temporarily for encryption setup after 2FA
-      sessionStorage.setItem('temp_pwd', password);
       return { requires2FA: true, user: userData };
     }
     
     localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
     setRequires2FA(false);
-    
-    // Setup client-side encryption
-    await setupEncryption(password, userData.id);
     
     return { requires2FA: false, user: userData };
   };
@@ -79,13 +60,6 @@ export function AuthProvider({ children }) {
     setUser(userData);
     setRequires2FA(false);
     
-    // Setup encryption with stored password
-    const tempPwd = sessionStorage.getItem('temp_pwd');
-    if (tempPwd) {
-      await setupEncryption(tempPwd, userData.id);
-      sessionStorage.removeItem('temp_pwd');
-    }
-    
     return userData;
   };
 
@@ -98,21 +72,15 @@ export function AuthProvider({ children }) {
     setToken(access_token);
     setUser(userData);
     
-    // Setup client-side encryption
-    await setupEncryption(password, userData.id);
-    
     return userData;
   };
 
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    sessionStorage.removeItem('temp_pwd');
-    clearSessionKey();
     setToken(null);
     setUser(null);
     setRequires2FA(false);
-    setEncryptionReady(false);
   };
 
   return (
@@ -125,8 +93,6 @@ export function AuthProvider({ children }) {
       verify2FA,
       requires2FA,
       setRequires2FA,
-      encryptionReady,
-      setupEncryption,
       isAuthenticated: !!token && !requires2FA 
     }}>
       {children}

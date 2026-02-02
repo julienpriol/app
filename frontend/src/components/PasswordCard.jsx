@@ -1,8 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, Copy, Check, Globe, Pencil, Trash2, MoreVertical, Clock, RotateCcw, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
-import { decryptPassword, getSessionKey, isEncryptionReady } from '@/lib/encryption';
 
 const statusColors = {
   pending: 'text-blue-500 bg-blue-500/10',
@@ -16,47 +15,9 @@ export function PasswordCard({ entry, onEdit, onDelete, onRotate }) {
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(null);
   const [showMenu, setShowMenu] = useState(false);
-  const [decryptedPassword, setDecryptedPassword] = useState(null);
-  const [decrypting, setDecrypting] = useState(false);
-
-  useEffect(() => {
-    // Decrypt password when showing
-    const decrypt = async () => {
-      if (showPassword && !decryptedPassword && isEncryptionReady()) {
-        setDecrypting(true);
-        try {
-          const key = getSessionKey();
-          const password = await decryptPassword(
-            entry.encrypted_password,
-            entry.encrypted_iv,
-            key
-          );
-          setDecryptedPassword(password);
-        } catch (error) {
-          console.error('Decryption failed:', error);
-          setDecryptedPassword('[Decryption failed]');
-        } finally {
-          setDecrypting(false);
-        }
-      }
-    };
-    decrypt();
-  }, [showPassword, entry.encrypted_password, entry.encrypted_iv, decryptedPassword]);
 
   const copyToClipboard = async (text, type) => {
-    if (type === 'password' && !decryptedPassword) {
-      // Decrypt first
-      if (isEncryptionReady()) {
-        const key = getSessionKey();
-        const password = await decryptPassword(entry.encrypted_password, entry.encrypted_iv, key);
-        if (password) {
-          await navigator.clipboard.writeText(password);
-          setDecryptedPassword(password);
-        }
-      }
-    } else {
-      await navigator.clipboard.writeText(text);
-    }
+    await navigator.clipboard.writeText(text);
     setCopied(type);
     toast.success(`${type === 'password' ? 'Password' : 'Username'} copied!`);
     setTimeout(() => setCopied(null), 2000);
@@ -190,13 +151,7 @@ export function PasswordCard({ entry, onEdit, onDelete, onRotate }) {
         <label className="text-xs text-muted-foreground uppercase tracking-wider">Password</label>
         <div className="flex items-center justify-between mt-1">
           <span className="font-mono text-sm">
-            {decrypting ? (
-              <span className="text-muted-foreground">Decrypting...</span>
-            ) : showPassword && decryptedPassword ? (
-              decryptedPassword
-            ) : (
-              '••••••••••••'
-            )}
+            {showPassword ? entry.password : '••••••••••••'}
           </span>
           <div className="flex items-center gap-1 flex-shrink-0">
             <button
@@ -211,7 +166,7 @@ export function PasswordCard({ entry, onEdit, onDelete, onRotate }) {
               )}
             </button>
             <button
-              onClick={() => copyToClipboard(decryptedPassword, 'password')}
+              onClick={() => copyToClipboard(entry.password, 'password')}
               className="p-1.5 hover:bg-white/10 rounded transition-colors"
               data-testid={`copy-password-${entry.id}`}
             >

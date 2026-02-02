@@ -957,9 +957,80 @@ async def generate_password_endpoint(length: int = 20, include_uppercase: bool =
 async def get_supported_sites():
     return {"sites": SUPPORTED_SITES, "count": len(SUPPORTED_SITES)}
 
+# ============== ROTATION TEST ENDPOINTS ==============
+
+class RotationTestRequest(BaseModel):
+    url: str
+    username: str
+    password: str
+    dry_run: bool = True  # Default to dry run for safety
+
+class RotationTestResponse(BaseModel):
+    success: bool
+    message: str
+    screenshots: List[str] = []
+    new_password: Optional[str] = None
+
+@api_router.post("/rotation/test", response_model=RotationTestResponse)
+async def test_rotation(request: RotationTestRequest, current_user: dict = Depends(get_current_user)):
+    """
+    Test password rotation on a site.
+    Set dry_run=True to only test login (no password change).
+    Set dry_run=False to actually change the password.
+    """
+    from rotation_service_v2 import RobustRotationService, test_rotation_dry_run, run_full_rotation_test
+    
+    try:
+        if request.dry_run:
+            result = await test_rotation_dry_run(request.url, request.username, request.password)
+        else:
+            result = await run_full_rotation_test(request.url, request.username, request.password)
+        
+        # Log the test
+        await db.rotation_logs.insert_one({
+            "id": str(uuid.uuid4()),
+            "password_id": "test",
+            "user_id": current_user["id"],
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "status": "success" if result.success else "failed",
+            "method": "test_dry_run" if request.dry_run else "test_full",
+            "message": result.message,
+            "old_password_hint": "***",
+            "new_password_hint": result.new_password[:3] + "***" if result.new_password else "***"
+        })
+        
+        return RotationTestResponse(
+            success=result.success,
+            message=result.message,
+            screenshots=[s.split('/')[-1] for s in result.screenshots],
+            new_password=result.new_password if not request.dry_run and result.success else None
+        )
+        
+    except Exception as e:
+        logging.error(f"Rotation test error: {e}")
+        return RotationTestResponse(
+            success=False,
+            message=f"Test failed: {str(e)}",
+            screenshots=[]
+        )
+
+@api_router.get("/rotation/screenshots/{filename}")
+async def get_rotation_screenshot(filename: str, current_user: dict = Depends(get_current_user)):
+    """Get a rotation screenshot"""
+    from fastapi.responses import FileResponse
+    from pathlib import Path
+    
+    screenshots_dir = Path("/app/backend/rotation_screenshots")
+    filepath = screenshots_dir / filename
+    
+    if not filepath.exists():
+        raise HTTPException(status_code=404, detail="Screenshot not found")
+    
+    return FileResponse(filepath, media_type="image/png")
+
 @api_router.get("/")
 async def root():
-    return {"message": "LockInPass API - Auto Password Rotation", "version": "2.0"}
+    return {"message": "LockInPass API - Auto Password Rotation", "version": "3.0"}
 
 app.include_router(api_router)
 

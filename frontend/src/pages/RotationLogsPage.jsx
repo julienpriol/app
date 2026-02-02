@@ -237,6 +237,7 @@ export function RotationLogsPage() {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
+  const [showTestModal, setShowTestModal] = useState(false);
 
   const fetchLogs = async () => {
     try {
@@ -255,7 +256,7 @@ export function RotationLogsPage() {
 
   const filteredLogs = filter === 'all' 
     ? logs 
-    : logs.filter(log => log.status === filter);
+    : logs.filter(log => log.status === filter || log.method === filter);
 
   const formatDate = (isoString) => {
     const date = new Date(isoString);
@@ -265,6 +266,7 @@ export function RotationLogsPage() {
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
+      <RotationTestModal isOpen={showTestModal} onClose={() => { setShowTestModal(false); fetchLogs(); }} />
       
       <main className="flex-1 p-6 lg:p-10">
         <div className="max-w-4xl mx-auto">
@@ -272,13 +274,23 @@ export function RotationLogsPage() {
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-10"
+            className="mb-10 flex items-start justify-between"
           >
-            <h1 className="text-3xl md:text-4xl font-heading font-bold mb-2 flex items-center gap-3">
-              <History className="w-8 h-8 text-primary" />
-              Rotation Logs
-            </h1>
-            <p className="text-muted-foreground">History of all password rotation attempts</p>
+            <div>
+              <h1 className="text-3xl md:text-4xl font-heading font-bold mb-2 flex items-center gap-3">
+                <History className="w-8 h-8 text-primary" />
+                Rotation Logs
+              </h1>
+              <p className="text-muted-foreground">History of all password rotation attempts</p>
+            </div>
+            <button
+              onClick={() => setShowTestModal(true)}
+              className="flex items-center gap-2 bg-primary/20 border border-primary text-primary px-4 py-2 rounded-lg hover:bg-primary/30 transition-colors"
+              data-testid="test-rotation-btn"
+            >
+              <TestTube className="w-4 h-4" />
+              Test Rotation
+            </button>
           </motion.div>
 
           {/* Filters */}

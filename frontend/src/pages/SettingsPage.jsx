@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { User, Mail, Key, Shield, LogOut, Trash2, Bell, BellOff, QrCode, Check, Copy } from 'lucide-react';
+import { User, Mail, Shield, LogOut, Trash2, Bell, QrCode, Check, Copy } from 'lucide-react';
 import { Sidebar } from '@/components/Sidebar';
 import { useAuth } from '@/lib/auth';
 import { authAPI, settingsAPI } from '@/lib/api';
@@ -59,14 +59,14 @@ export function SettingsPage() {
       setSetup2FAData(response.data);
       setShow2FASetup(true);
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to setup 2FA');
+      toast.error('Failed to setup 2FA');
     } finally {
       setLoading2FA(false);
     }
   };
 
   const handleConfirm2FA = async () => {
-    if (!totpCode || totpCode.length < 6) {
+    if (totpCode.length < 6) {
       toast.error('Please enter a valid 6-digit code');
       return;
     }
@@ -78,10 +78,9 @@ export function SettingsPage() {
       setShow2FASetup(false);
       setSetup2FAData(null);
       setTotpCode('');
-      // Refresh user data
       window.location.reload();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Invalid code');
+      toast.error('Invalid code');
     } finally {
       setLoading2FA(false);
     }
@@ -96,12 +95,12 @@ export function SettingsPage() {
       toast.success('2FA disabled');
       window.location.reload();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Invalid code');
+      toast.error('Invalid code');
     }
   };
 
   const copyBackupCodes = () => {
-    if (setup2FAData?.backup_codes) {
+    if (setup2FAData && setup2FAData.backup_codes) {
       navigator.clipboard.writeText(setup2FAData.backup_codes.join('\n'));
       setBackupCodesCopied(true);
       toast.success('Backup codes copied!');
@@ -109,13 +108,17 @@ export function SettingsPage() {
     }
   };
 
+  const userName = user ? user.name : '';
+  const userEmail = user ? user.email : '';
+  const userInitial = userName ? userName[0].toUpperCase() : 'U';
+  const has2FA = user ? user.has_2fa : false;
+
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
       
       <main className="flex-1 p-6 lg:p-10">
         <div className="max-w-2xl mx-auto">
-          {/* Header */}
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -139,15 +142,13 @@ export function SettingsPage() {
             
             <div className="flex items-center gap-4 p-4 bg-secondary/30 rounded-lg">
               <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center">
-                <span className="text-2xl font-bold text-primary">
-                  {user?.name?.[0]?.toUpperCase() || 'U'}
-                </span>
+                <span className="text-2xl font-bold text-primary">{userInitial}</span>
               </div>
               <div>
-                <p className="font-medium text-lg">{user?.name}</p>
+                <p className="font-medium text-lg">{userName}</p>
                 <p className="text-muted-foreground flex items-center gap-2">
                   <Mail className="w-4 h-4" />
-                  {user?.email}
+                  {userEmail}
                 </p>
               </div>
             </div>
@@ -165,13 +166,13 @@ export function SettingsPage() {
               Two-Factor Authentication (2FA)
             </h2>
             
-            {user?.has_2fa ? (
+            {has2FA ? (
               <div className="space-y-4">
                 <div className="flex items-center gap-3 p-4 bg-green-500/10 border border-green-500/20 rounded-lg">
                   <Check className="w-5 h-5 text-green-500" />
                   <div>
                     <p className="font-medium text-green-400">2FA is enabled</p>
-                    <p className="text-sm text-muted-foreground">Your account is protected with two-factor authentication</p>
+                    <p className="text-sm text-muted-foreground">Your account is protected</p>
                   </div>
                 </div>
                 <button
@@ -186,19 +187,15 @@ export function SettingsPage() {
               <div className="space-y-6">
                 <div className="text-center">
                   <p className="text-sm text-muted-foreground mb-4">
-                    Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.)
+                    Scan this QR code with your authenticator app
                   </p>
                   <img 
                     src={setup2FAData.qr_code} 
                     alt="2FA QR Code" 
                     className="mx-auto w-48 h-48 bg-white rounded-lg p-2"
                   />
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Or enter manually: <code className="bg-secondary/50 px-2 py-1 rounded">{setup2FAData.secret}</code>
-                  </p>
                 </div>
 
-                {/* Backup Codes */}
                 <div className="p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
                   <div className="flex items-center justify-between mb-2">
                     <p className="font-medium text-yellow-400">Backup Codes</p>
@@ -207,12 +204,9 @@ export function SettingsPage() {
                       className="text-xs text-primary hover:underline flex items-center gap-1"
                     >
                       {backupCodesCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      {backupCodesCopied ? 'Copied!' : 'Copy all'}
+                      {backupCodesCopied ? 'Copied!' : 'Copy'}
                     </button>
                   </div>
-                  <p className="text-xs text-muted-foreground mb-2">
-                    Save these codes in a safe place. You can use them if you lose access to your authenticator.
-                  </p>
                   <div className="grid grid-cols-2 gap-2 font-mono text-sm">
                     {setup2FAData.backup_codes.map((code, i) => (
                       <div key={i} className="bg-secondary/50 px-2 py-1 rounded text-center">
@@ -222,7 +216,6 @@ export function SettingsPage() {
                   </div>
                 </div>
 
-                {/* Verify */}
                 <div>
                   <label className="block text-sm font-medium mb-2">Enter code from authenticator</label>
                   <input
@@ -231,7 +224,7 @@ export function SettingsPage() {
                     onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="000000"
                     maxLength={6}
-                    className="w-full bg-secondary/50 border border-border rounded-lg px-4 py-3 text-center text-xl font-mono tracking-widest focus:border-primary focus:ring-1 focus:ring-primary/50 transition-colors"
+                    className="w-full bg-secondary/50 border border-border rounded-lg px-4 py-3 text-center text-xl font-mono tracking-widest focus:border-primary focus:ring-1 focus:ring-primary/50"
                     data-testid="setup-totp-input"
                   />
                 </div>
@@ -242,7 +235,7 @@ export function SettingsPage() {
                       setShow2FASetup(false);
                       setSetup2FAData(null);
                     }}
-                    className="flex-1 py-3 border border-border rounded-lg hover:bg-white/5 transition-colors"
+                    className="flex-1 py-3 border border-border rounded-lg hover:bg-white/5"
                   >
                     Cancel
                   </button>
@@ -261,7 +254,7 @@ export function SettingsPage() {
             ) : (
               <div className="space-y-4">
                 <p className="text-muted-foreground">
-                  Add an extra layer of security to your account by enabling two-factor authentication.
+                  Add an extra layer of security to your account.
                 </p>
                 <motion.button
                   whileHover={{ scale: 1.02 }}
@@ -291,28 +284,24 @@ export function SettingsPage() {
             </h2>
             
             <div className="space-y-4">
-              {[
-                { key: 'email_on_rotation_success', label: 'Password rotation success', desc: 'Get notified when a password is successfully rotated' },
-                { key: 'email_on_rotation_failure', label: 'Password rotation failure', desc: 'Get alerted when automatic rotation fails' },
-                { key: 'email_on_manual_required', label: 'Manual intervention required', desc: 'Get notified when you need to manually change a password' },
-              ].map((setting) => (
-                <label
-                  key={setting.key}
-                  className="flex items-center justify-between p-4 bg-secondary/30 rounded-lg cursor-pointer hover:bg-secondary/50 transition-colors"
-                >
-                  <div>
-                    <p className="font-medium">{setting.label}</p>
-                    <p className="text-sm text-muted-foreground">{setting.desc}</p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={notifications[setting.key]}
-                    onChange={(e) => handleNotificationChange(setting.key, e.target.checked)}
-                    className="w-5 h-5 accent-primary"
-                    data-testid={`notif-${setting.key}`}
-                  />
-                </label>
-              ))}
+              <NotificationToggle
+                label="Password rotation success"
+                desc="Get notified when a password is rotated"
+                checked={notifications.email_on_rotation_success}
+                onChange={(v) => handleNotificationChange('email_on_rotation_success', v)}
+              />
+              <NotificationToggle
+                label="Password rotation failure"
+                desc="Get alerted when rotation fails"
+                checked={notifications.email_on_rotation_failure}
+                onChange={(v) => handleNotificationChange('email_on_rotation_failure', v)}
+              />
+              <NotificationToggle
+                label="Manual intervention required"
+                desc="Get notified when manual change is needed"
+                checked={notifications.email_on_manual_required}
+                onChange={(v) => handleNotificationChange('email_on_manual_required', v)}
+              />
             </div>
           </motion.div>
 
@@ -328,59 +317,68 @@ export function SettingsPage() {
             <div className="space-y-4">
               <button
                 onClick={handleLogout}
-                className="w-full flex items-center justify-between p-4 bg-secondary/30 rounded-lg hover:bg-secondary/50 transition-colors"
+                className="w-full flex items-center gap-3 p-4 bg-secondary/30 rounded-lg hover:bg-secondary/50 transition-colors"
                 data-testid="logout-settings-btn"
               >
-                <div className="flex items-center gap-3">
-                  <LogOut className="w-5 h-5 text-muted-foreground" />
-                  <div className="text-left">
-                    <p className="font-medium">Sign Out</p>
-                    <p className="text-sm text-muted-foreground">Sign out of your account</p>
-                  </div>
+                <LogOut className="w-5 h-5 text-muted-foreground" />
+                <div className="text-left">
+                  <p className="font-medium">Sign Out</p>
+                  <p className="text-sm text-muted-foreground">Sign out of your account</p>
                 </div>
               </button>
 
-              <div className="border-t border-border/50 pt-4">
-                {!showDeleteConfirm ? (
-                  <button
-                    onClick={() => setShowDeleteConfirm(true)}
-                    className="w-full flex items-center justify-between p-4 bg-red-500/10 rounded-lg hover:bg-red-500/20 transition-colors text-red-400"
-                    data-testid="delete-account-btn"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Trash2 className="w-5 h-5" />
-                      <div className="text-left">
-                        <p className="font-medium">Delete Account</p>
-                        <p className="text-sm text-red-400/70">Permanently delete your account and all data</p>
-                      </div>
-                    </div>
-                  </button>
-                ) : (
-                  <div className="p-4 bg-red-500/10 rounded-lg border border-red-500/20">
-                    <p className="text-red-400 mb-4">Are you sure? This action cannot be undone.</p>
-                    <div className="flex gap-3">
-                      <button
-                        onClick={() => setShowDeleteConfirm(false)}
-                        className="flex-1 py-2 border border-border rounded-lg hover:bg-white/5 transition-colors"
-                        data-testid="cancel-delete-btn"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={() => toast.error('Account deletion not implemented')}
-                        className="flex-1 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
-                        data-testid="confirm-delete-btn"
-                      >
-                        Delete Account
-                      </button>
-                    </div>
+              {!showDeleteConfirm ? (
+                <button
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="w-full flex items-center gap-3 p-4 bg-red-500/10 rounded-lg hover:bg-red-500/20 text-red-400"
+                  data-testid="delete-account-btn"
+                >
+                  <Trash2 className="w-5 h-5" />
+                  <div className="text-left">
+                    <p className="font-medium">Delete Account</p>
+                    <p className="text-sm text-red-400/70">Permanently delete all data</p>
                   </div>
-                )}
-              </div>
+                </button>
+              ) : (
+                <div className="p-4 bg-red-500/10 rounded-lg border border-red-500/20">
+                  <p className="text-red-400 mb-4">This action cannot be undone.</p>
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => setShowDeleteConfirm(false)}
+                      className="flex-1 py-2 border border-border rounded-lg hover:bg-white/5"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={() => toast.error('Not implemented')}
+                      className="flex-1 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </motion.div>
         </div>
       </main>
     </div>
+  );
+}
+
+function NotificationToggle({ label, desc, checked, onChange }) {
+  return (
+    <label className="flex items-center justify-between p-4 bg-secondary/30 rounded-lg cursor-pointer hover:bg-secondary/50 transition-colors">
+      <div>
+        <p className="font-medium">{label}</p>
+        <p className="text-sm text-muted-foreground">{desc}</p>
+      </div>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="w-5 h-5 accent-primary"
+      />
+    </label>
   );
 }

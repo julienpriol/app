@@ -49,7 +49,16 @@ export function DashboardPage() {
     setEditEntry(null);
   };
 
-  const securityColor = stats?.security_score >= 80 ? 'text-green-500' : stats?.security_score >= 50 ? 'text-yellow-500' : 'text-red-500';
+  const totalPasswords = stats ? stats.total_passwords : 0;
+  const securityScore = stats ? stats.security_score : 0;
+  const categories = stats ? stats.categories : [];
+  const recentEntries = stats ? stats.recent_entries : [];
+
+  const getSecurityColor = () => {
+    if (securityScore >= 80) return 'text-green-500';
+    if (securityScore >= 50) return 'text-yellow-500';
+    return 'text-red-500';
+  };
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -88,7 +97,7 @@ export function DashboardPage() {
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Total Passwords</p>
-                      <p className="text-3xl font-heading font-bold">{stats?.total_passwords || 0}</p>
+                      <p className="text-3xl font-heading font-bold">{totalPasswords}</p>
                     </div>
                   </div>
                 </motion.div>
@@ -102,12 +111,12 @@ export function DashboardPage() {
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 bg-green-500/20 rounded-lg flex items-center justify-center">
-                      <Shield className={`w-6 h-6 ${securityColor}`} />
+                      <Shield className={`w-6 h-6 ${getSecurityColor()}`} />
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Security Score</p>
-                      <p className={`text-3xl font-heading font-bold ${securityColor}`}>
-                        {stats?.security_score || 0}%
+                      <p className={`text-3xl font-heading font-bold ${getSecurityColor()}`}>
+                        {securityScore}%
                       </p>
                     </div>
                   </div>
@@ -126,14 +135,14 @@ export function DashboardPage() {
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Categories</p>
-                      <p className="text-3xl font-heading font-bold">{stats?.categories?.length || 0}</p>
+                      <p className="text-3xl font-heading font-bold">{categories.length}</p>
                     </div>
                   </div>
                 </motion.div>
               </div>
 
               {/* Categories Distribution */}
-              {stats?.categories && stats.categories.length > 0 && (
+              {categories.length > 0 && (
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -142,20 +151,23 @@ export function DashboardPage() {
                 >
                   <h2 className="text-xl font-heading font-semibold mb-4">Categories Distribution</h2>
                   <div className="space-y-3">
-                    {stats.categories.map((cat) => (
-                      <div key={cat.category} className="flex items-center gap-4">
-                        <span className="w-24 text-sm text-muted-foreground capitalize">{cat.category}</span>
-                        <div className="flex-1 bg-secondary/50 rounded-full h-2 overflow-hidden">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${(cat.count / stats.total_passwords) * 100}%` }}
-                            transition={{ duration: 0.5, delay: 0.5 }}
-                            className="h-full bg-primary rounded-full"
-                          />
+                    {categories.map((cat) => {
+                      const percentage = totalPasswords > 0 ? (cat.count / totalPasswords) * 100 : 0;
+                      return (
+                        <div key={cat.category} className="flex items-center gap-4">
+                          <span className="w-24 text-sm text-muted-foreground capitalize">{cat.category}</span>
+                          <div className="flex-1 bg-secondary/50 rounded-full h-2 overflow-hidden">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${percentage}%` }}
+                              transition={{ duration: 0.5, delay: 0.5 }}
+                              className="h-full bg-primary rounded-full"
+                            />
+                          </div>
+                          <span className="w-8 text-sm text-muted-foreground text-right">{cat.count}</span>
                         </div>
-                        <span className="w-8 text-sm text-muted-foreground text-right">{cat.count}</span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </motion.div>
               )}
@@ -180,9 +192,9 @@ export function DashboardPage() {
                   </motion.button>
                 </div>
 
-                {stats?.recent_entries && stats.recent_entries.length > 0 ? (
+                {recentEntries.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {stats.recent_entries.map((entry) => (
+                    {recentEntries.map((entry) => (
                       <PasswordCard
                         key={entry.id}
                         entry={entry}

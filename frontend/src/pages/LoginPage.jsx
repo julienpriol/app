@@ -22,9 +22,14 @@ export function LoginPage() {
 
     setLoading(true);
     try {
-      await login(email, password);
-      toast.success('Welcome back!');
-      navigate('/dashboard');
+      const result = await login(email, password);
+      if (result.requires2FA) {
+        toast.info('Please enter your 2FA code');
+        navigate('/verify-2fa');
+      } else {
+        toast.success('Welcome back!');
+        navigate('/dashboard');
+      }
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Invalid email or password');
     } finally {
@@ -34,7 +39,6 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen bg-background flex">
-      {/* Left Side - Form */}
       <div className="flex-1 flex items-center justify-center p-8">
         <motion.div
           initial={{ opacity: 0, x: -20 }}
@@ -126,7 +130,6 @@ export function LoginPage() {
         </motion.div>
       </div>
 
-      {/* Right Side - Visual */}
       <div className="hidden lg:flex flex-1 bg-card/50 items-center justify-center p-12 relative overflow-hidden">
         <div className="absolute inset-0 hero-glow" />
         <motion.div

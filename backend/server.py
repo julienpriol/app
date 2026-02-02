@@ -473,6 +473,8 @@ async def delete_password(
 async def get_dashboard_stats(
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
     token = credentials.credentials
     payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
     user_id = payload.get("sub")

@@ -1,0 +1,74 @@
+# =============================================================
+# LockInPass - Docker Compose pour déploiement OVH
+# =============================================================
+# Usage:
+#   docker-compose up -d --build
+#
+# Prérequis:
+#   - Docker et Docker Compose installés sur le serveur OVH
+# =============================================================
+
+version: '3.8'
+
+services:
+  # ============ MONGODB ============
+  mongodb:
+    image: mongo:6
+    container_name: lockpass-mongodb
+    restart: always
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - lockpass-network
+    environment:
+      - MONGO_INITDB_DATABASE=lockpass_db
+
+  # ============ BACKEND (FastAPI) ============
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: lockpass-backend
+    restart: always
+    depends_on:
+      - mongodb
+    environment:
+      - MONGO_URL=mongodb://mongodb:27017
+      - DB_NAME=lockpass_db
+      - JWT_SECRET=${JWT_SECRET:-changeme-in-production-min-32-chars}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-}
+      - CORS_ORIGINS=https://lockpass.online,http://localhost:3000
+      - SENDGRID_API_KEY=${SENDGRID_API_KEY:-}
+      - SENDER_EMAIL=${SENDER_EMAIL:-noreply@lockpass.online}
+    ports:
+      - "8001:8001"
+    networks:
+      - lockpass-network
+    volumes:
+      - rotation_screenshots:/app/rotation_screenshots
+
+  # ============ FRONTEND (React - Nginx) ============
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - REACT_APP_BACKEND_URL=https://lockpass.online
+    container_name: lockpass-frontend
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      - lockpass-network
+    volumes:
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+
+networks:
+  lockpass-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:
+  rotation_screenshots:

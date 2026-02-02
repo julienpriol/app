@@ -1,31 +1,39 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Key, Shield, TrendingUp, Plus } from 'lucide-react';
+import { Key, Shield, TrendingUp, Plus, Clock, AlertTriangle, CheckCircle } from 'lucide-react';
 import { Sidebar } from '@/components/Sidebar';
 import { PasswordCard } from '@/components/PasswordCard';
 import { PasswordModal } from '@/components/PasswordModal';
 import { dashboardAPI, passwordsAPI } from '@/lib/api';
 import { toast } from 'sonner';
+import { useAuth } from '@/lib/auth';
 
 export function DashboardPage() {
+  const { user } = useAuth();
   const [stats, setStats] = useState(null);
+  const [recentPasswords, setRecentPasswords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editEntry, setEditEntry] = useState(null);
 
-  const fetchStats = async () => {
+  const fetchData = async () => {
     try {
-      const response = await dashboardAPI.getStats();
-      setStats(response.data);
+      const [statsRes, passwordsRes] = await Promise.all([
+        dashboardAPI.getStats(),
+        passwordsAPI.getAll()
+      ]);
+      setStats(statsRes.data);
+      // Get last 6 passwords
+      setRecentPasswords(passwordsRes.data.slice(0, 6));
     } catch (error) {
-      toast.error('Failed to load dashboard stats');
+      toast.error('Failed to load dashboard data');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchStats();
+    fetchData();
   }, []);
 
   const handleEdit = (entry) => {
@@ -38,7 +46,7 @@ export function DashboardPage() {
     try {
       await passwordsAPI.delete(id);
       toast.success('Password deleted');
-      fetchStats();
+      fetchData();
     } catch (error) {
       toast.error('Failed to delete password');
     }
@@ -49,15 +57,21 @@ export function DashboardPage() {
     setEditEntry(null);
   };
 
-  const totalPasswords = stats ? stats.total_passwords : 0;
-  const securityScore = stats ? stats.security_score : 0;
-  const categories = stats ? stats.categories : [];
-  const recentEntries = stats ? stats.recent_entries : [];
-
-  const getSecurityColor = () => {
-    if (securityScore >= 80) return 'text-green-500';
-    if (securityScore >= 50) return 'text-yellow-500';
+  const getSecurityColor = (score) => {
+    if (score >= 80) return 'text-green-500';
+    if (score >= 50) return 'text-yellow-500';
     return 'text-red-500';
+  };
+
+  const formatNextRotation = (dateStr) => {
+    if (!dateStr) return 'None scheduled';
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffDays = Math.ceil((date - now) / (1000 * 60 * 60 * 24));
+    if (diffDays < 0) return 'Overdue';
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Tomorrow';
+    return `In ${diffDays} days`;
   };
 
   return (
@@ -72,7 +86,9 @@ export function DashboardPage() {
             animate={{ opacity: 1, y: 0 }}
             className="mb-10"
           >
-            <h1 className="text-3xl md:text-4xl font-heading font-bold mb-2">Dashboard</h1>
+            <h1 className="text-3xl md:text-4xl font-heading font-bold mb-2">
+              Welcome back, {user?.name?.split(' ')[0] || 'User'}
+            </h1>
             <p className="text-muted-foreground">Manage and monitor your password security</p>
           </motion.div>
 
@@ -83,12 +99,12 @@ export function DashboardPage() {
           ) : (
             <>
               {/* Stats Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.1 }}
-                  className="bg-card border border-border/50 rounded-xl p-6 hover:border-primary/50 transition-colors"
+                  className="bg-card border border-border/50 rounded-xl p-5 hover:border-primary/50 transition-colors"
                   data-testid="total-passwords-stat"
                 >
                   <div className="flex items-center gap-4">
@@ -97,7 +113,7 @@ export function DashboardPage() {
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Total Passwords</p>
-                      <p className="text-3xl font-heading font-bold">{totalPasswords}</p>
+                      <p className="text-2xl font-heading font-bold">{stats?.total_passwords || 0}</p>
                     </div>
                   </div>
                 </motion.div>
@@ -106,17 +122,17 @@ export function DashboardPage() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.2 }}
-                  className="bg-card border border-border/50 rounded-xl p-6 hover:border-primary/50 transition-colors"
+                  className="bg-card border border-border/50 rounded-xl p-5 hover:border-primary/50 transition-colors"
                   data-testid="security-score-stat"
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 bg-green-500/20 rounded-lg flex items-center justify-center">
-                      <Shield className={`w-6 h-6 ${getSecurityColor()}`} />
+                      <Shield className={`w-6 h-6 ${getSecurityColor(stats?.security_score || 0)}`} />
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Security Score</p>
-                      <p className={`text-3xl font-heading font-bold ${getSecurityColor()}`}>
-                        {securityScore}%
+                      <p className={`text-2xl font-heading font-bold ${getSecurityColor(stats?.security_score || 0)}`}>
+                        {stats?.security_score || 0}%
                       </p>
                     </div>
                   </div>
@@ -126,57 +142,77 @@ export function DashboardPage() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.3 }}
-                  className="bg-card border border-border/50 rounded-xl p-6 hover:border-primary/50 transition-colors"
-                  data-testid="categories-stat"
+                  className="bg-card border border-border/50 rounded-xl p-5 hover:border-primary/50 transition-colors"
+                  data-testid="rotations-stat"
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center">
                       <TrendingUp className="w-6 h-6 text-purple-500" />
                     </div>
                     <div>
-                      <p className="text-sm text-muted-foreground">Categories</p>
-                      <p className="text-3xl font-heading font-bold">{categories.length}</p>
+                      <p className="text-sm text-muted-foreground">Rotated This Month</p>
+                      <p className="text-2xl font-heading font-bold">{stats?.passwords_rotated_this_month || 0}</p>
+                    </div>
+                  </div>
+                </motion.div>
+
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.4 }}
+                  className="bg-card border border-border/50 rounded-xl p-5 hover:border-primary/50 transition-colors"
+                  data-testid="next-rotation-stat"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-orange-500/20 rounded-lg flex items-center justify-center">
+                      <Clock className="w-6 h-6 text-orange-500" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Next Rotation</p>
+                      <p className="text-xl font-heading font-bold">{formatNextRotation(stats?.next_rotation_date)}</p>
                     </div>
                   </div>
                 </motion.div>
               </div>
 
-              {/* Categories Distribution */}
-              {categories.length > 0 && (
+              {/* Alerts */}
+              {(stats?.failed_rotations > 0 || stats?.pending_rotations > 0) && (
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 }}
-                  className="bg-card border border-border/50 rounded-xl p-6 mb-10"
+                  transition={{ delay: 0.5 }}
+                  className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10"
                 >
-                  <h2 className="text-xl font-heading font-semibold mb-4">Categories Distribution</h2>
-                  <div className="space-y-3">
-                    {categories.map((cat) => {
-                      const percentage = totalPasswords > 0 ? (cat.count / totalPasswords) * 100 : 0;
-                      return (
-                        <div key={cat.category} className="flex items-center gap-4">
-                          <span className="w-24 text-sm text-muted-foreground capitalize">{cat.category}</span>
-                          <div className="flex-1 bg-secondary/50 rounded-full h-2 overflow-hidden">
-                            <motion.div
-                              initial={{ width: 0 }}
-                              animate={{ width: `${percentage}%` }}
-                              transition={{ duration: 0.5, delay: 0.5 }}
-                              className="h-full bg-primary rounded-full"
-                            />
-                          </div>
-                          <span className="w-8 text-sm text-muted-foreground text-right">{cat.count}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {stats?.failed_rotations > 0 && (
+                    <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-5 flex items-center gap-4">
+                      <AlertTriangle className="w-8 h-8 text-red-500" />
+                      <div>
+                        <p className="font-medium text-red-400">Action Required</p>
+                        <p className="text-sm text-muted-foreground">
+                          {stats.failed_rotations} password(s) need manual rotation
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  {stats?.pending_rotations > 0 && (
+                    <div className="bg-primary/10 border border-primary/20 rounded-xl p-5 flex items-center gap-4">
+                      <CheckCircle className="w-8 h-8 text-primary" />
+                      <div>
+                        <p className="font-medium text-primary">Auto-Rotation Active</p>
+                        <p className="text-sm text-muted-foreground">
+                          {stats.pending_rotations} password(s) scheduled for rotation
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </motion.div>
               )}
 
-              {/* Recent Entries */}
+              {/* Recent Passwords */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 }}
+                transition={{ delay: 0.6 }}
               >
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-xl font-heading font-semibold">Recent Passwords</h2>
@@ -192,9 +228,9 @@ export function DashboardPage() {
                   </motion.button>
                 </div>
 
-                {recentEntries.length > 0 ? (
+                {recentPasswords.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {recentEntries.map((entry) => (
+                    {recentPasswords.map((entry) => (
                       <PasswordCard
                         key={entry.id}
                         entry={entry}
@@ -229,7 +265,7 @@ export function DashboardPage() {
       <PasswordModal
         isOpen={showModal}
         onClose={handleModalClose}
-        onSuccess={fetchStats}
+        onSuccess={fetchData}
         editEntry={editEntry}
       />
     </div>

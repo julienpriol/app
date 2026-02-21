@@ -10,12 +10,182 @@ Ce guide vous permet de déployer LockInPass depuis votre PC local vers votre se
 - Git
 - Node.js 18+
 - Yarn
-- rsync (Mac/Linux) ou WinSCP (Windows)
+- SSH (intégré sur Mac/Linux, ou Git Bash sur Windows)
 
 ### Sur votre serveur OVH :
 - Ubuntu 22.04 ou Debian 11
 - Docker + Docker Compose (recommandé)
-- OU Python 3.11 + Node.js + MongoDB + Nginx
+
+---
+
+## 🔄 Méthode 0 : Déploiement Automatique (RECOMMANDÉ)
+
+### Déployer automatiquement à chaque `git push origin main`
+
+#### Étape 1 : Configurer les secrets GitHub
+
+Voir le guide complet : [GITHUB_SECRETS_SETUP.md](./GITHUB_SECRETS_SETUP.md)
+
+En résumé :
+1. Générer une paire SSH
+2. Ajouter la clé publique sur le serveur OVH
+3. Ajouter 5 secrets dans GitHub (OVH_HOST, OVH_USER, OVH_SSH_KEY, etc.)
+
+#### Étape 2 : Configuration initiale du serveur OVH
+
+```bash
+# Sur votre serveur OVH
+ssh root@VOTRE_IP_OVH "bash -s" < setup-server.sh
+
+# OU exécuter manuellement
+ssh root@VOTRE_IP_OVH
+
+# Puis sur le serveur :
+apt update
+curl -fsSL https://get.docker.com | sh
+apt install -y docker-compose-plugin certbot
+mkdir -p /var/www/lockpass
+cd /var/www/lockpass
+
+# Cloner le repo
+git clone https://github.com/VOTRE-USERNAME/lockpass.git .
+
+# Configurer SSL (Let's Encrypt)
+certbot certonly --standalone -d lockpass.online -d www.lockpass.online
+mkdir -p /var/www/lockpass/nginx/ssl
+cp /etc/letsencrypt/live/lockpass.online/fullchain.pem /var/www/lockpass/nginx/ssl/
+cp /etc/letsencrypt/live/lockpass.online/privkey.pem /var/www/lockpass/nginx/ssl/
+
+# Créer .env en prod
+cp deployment/.env.production.example .env
+# Éditer .env et remplir les secrets (JWT_SECRET, ENCRYPTION_KEY, etc.)
+
+# Lancer l'app
+docker compose -f deployment/docker-compose.yml up -d --build
+```
+
+#### Étape 3 : Déployer automatiquement
+
+```bash
+# Depuis votre PC, avec vos modifications
+git add .
+git commit -m "Vos changements"
+git push origin main
+# ✅ GitHub Actions déclenche automatiquement le déploiement !
+```
+
+#### Voir les logs du déploiement
+
+- **GitHub Actions logs** : https://github.com/VOTRE-USERNAME/lockpass/actions
+- **Serveur OVH logs** : 
+  ```bash
+  ssh root@VOTRE_IP_OVH
+  cd /var/www/lockpass
+  docker compose logs -f backend
+  docker compose logs -f frontend
+  docker compose logs -f mongodb
+  ```
+
+---
+
+## 👀 Où voir les mises à jour ?
+
+### 1️⃣ Voir le déploiement en cours (GitHub Actions)
+
+Après `git push origin main` :
+
+1. Aller sur : https://github.com/VOTRE-USERNAME/lockpass/actions
+2. Voir le dernier workflow "**Deploy to OVH**"
+3. Cliquer dessus pour voir les détails
+4. Les étapes :
+   - ✅ **Checkout repository** : récupère votre code
+   - ✅ **Deploy to OVH via SSH** : connecte au serveur et exécute les commandes
+
+**Durée** : 2-5 min selon la taille des images Docker
+
+### 2️⃣ Voir les logs sur le serveur OVH
+
+Une fois le déploiement lancé, connectez-vous au serveur :
+
+```bash
+# Connexion SSH
+ssh root@VOTRE_IP_OVH
+
+# Aller dans le dossier de l'app
+cd /var/www/lockpass
+
+# Voir les logs EN DIRECT
+docker compose logs -f
+
+# Ou logs spécifiques
+docker compose logs -f backend      # Logs FastAPI
+docker compose logs -f frontend     # Logs Nginx
+docker compose logs -f mongodb      # Logs base de données
+```
+
+**Exemples de logs utiles** :
+
+```bash
+# Backend a démarré
+backend-1  | INFO:     Uvicorn running on http://0.0.0.0:8001
+
+# Frontend Nginx prêt
+frontend-1 | /docker-entrypoint.sh: Configuration complete; ready for start up
+
+# Base de données OK
+mongodb-1  | # [conn1] command admin.$cmd appName: "MongoDB Shell"
+```
+
+### 3️⃣ Voir l'état des services en temps réel
+
+```bash
+# Voir si les services tournent
+docker compose ps
+
+# Exemples de sortie :
+# NAME                  COMMAND                  SERVICE      STATUS
+# lockpass-backend      "uvicorn server:app"     backend      Up 2 minutes
+# lockpass-frontend     "nginx -g daemon off"    frontend     Up 2 minutes
+# lockpass-mongodb      "mongod --replSet rs0"   mongodb      Up 2 minutes
+```
+
+### 4️⃣ Tester l'application après déploiement
+
+```bash
+# Test du backend (API)
+curl https://lockpass.online/api/health
+
+# Devrait répondre 200 OK
+
+# Vérifier les certificats SSL
+curl -vI https://lockpass.online/
+```
+
+### 5️⃣ Logs d'erreur & troubleshooting
+
+```bash
+# Voir UNIQUEMENT les erreurs des 50 dernières lignes
+docker compose logs --tail=50 | grep -i error
+
+# Voir les logs d'un service avec timestamps
+docker compose logs -f --timestamps backend
+
+# Exporter les logs dans un fichier
+docker compose logs > /tmp/lockpass_logs.txt
+```
+
+### 6️⃣ Tableau de bord - Résumé des commandes utiles
+
+| Action | Commande |
+|--------|----------|
+| **Voir tous les logs** | `docker compose logs -f` |
+| **Logs backend seulement** | `docker compose logs -f backend` |
+| **Logs depuis 30 min** | `docker compose logs --since=30m` |
+| **État des services** | `docker compose ps` |
+| **Redémarrer tout** | `docker compose restart` |
+| **Arrêter tout** | `docker compose down` |
+| **Reconstruire les images** | `docker compose up -d --build` |
+| **Nettoyer les vieux conteneurs** | `docker system prune -f` |
 
 ---
 

@@ -1,0 +1,45 @@
+name: Deploy to OVH
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    name: Deploy to OVH server
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to OVH via SSH
+        uses: appleboy/ssh-action@v0.1.8
+        with:
+          host: ${{ secrets.OVH_HOST }}
+          username: ${{ secrets.OVH_USER }}
+          key: ${{ secrets.OVH_SSH_KEY }}
+          port: ${{ secrets.OVH_SSH_PORT }}
+          script: |
+            set -e
+
+            # Path where your app is deployed on the server (default /var/www/lockpass)
+            APP_DIR=${{ secrets.OVH_APP_DIR }}
+            if [ -z "$APP_DIR" ]; then
+              APP_DIR=/var/www/lockpass
+            fi
+
+            cd "$APP_DIR"
+
+            # Update code and ensure main
+            git fetch --all --prune
+            git reset --hard origin/main
+
+            # Rebuild and restart with docker compose
+            docker compose -f deployment/docker-compose.yml pull || true
+            docker compose -f deployment/docker-compose.yml up -d --build
+
+            # Cleanup
+            docker system prune -f || true
+
+            # Simple healthcheck (non-fatal)
+            curl -fsS https://lockpass.online/health || echo 'Healthcheck failed'

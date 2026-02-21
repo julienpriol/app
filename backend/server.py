@@ -25,21 +25,41 @@ from contextlib import asynccontextmanager
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
+# ============ SECURITY CHECK ============
+# In production, refuse to start if critical secrets are missing
+is_production = os.environ.get('ENVIRONMENT', '').lower() == 'production'
+jwt_secret = os.environ.get('JWT_SECRET')
+encryption_key = os.environ.get('ENCRYPTION_KEY')
+
+if is_production:
+    if not jwt_secret or not encryption_key:
+        logging.critical(
+            "PRODUCTION MODE: Missing critical secrets (JWT_SECRET or ENCRYPTION_KEY). "
+            "Set ENVIRONMENT=production in .env only after configuring secrets. Exiting."
+        )
+        raise SystemExit(1)
+    logging.info("✓ Production mode: All secrets validated")
+else:
+    if not jwt_secret:
+        jwt_secret = secrets.token_hex(32)
+        logging.warning(f"⚠ DEV MODE: Generated JWT_SECRET. Add to .env to persist: JWT_SECRET={jwt_secret}")
+    if not encryption_key:
+        encryption_key = Fernet.generate_key().decode()
+        logging.warning(f"⚠ DEV MODE: Generated ENCRYPTION_KEY. Add to .env to persist: ENCRYPTION_KEY={encryption_key}")
+
+# ============ DATABASE CONNECTION ============
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# JWT Configuration
-SECRET_KEY = os.environ.get('JWT_SECRET', secrets.token_hex(32))
+# ============ JWT CONFIGURATION ============
+SECRET_KEY = jwt_secret
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24
 
-# Server-side encryption key (generate once and store in .env)
-ENCRYPTION_KEY = os.environ.get('ENCRYPTION_KEY')
-if not ENCRYPTION_KEY:
-    ENCRYPTION_KEY = Fernet.generate_key().decode()
-    logging.warning(f"Generated new ENCRYPTION_KEY. Add to .env: ENCRYPTION_KEY={ENCRYPTION_KEY}")
+# ============ ENCRYPTION KEY ============
+ENCRYPTION_KEY = encryption_key
 
 fernet = Fernet(ENCRYPTION_KEY.encode() if isinstance(ENCRYPTION_KEY, str) else ENCRYPTION_KEY)
 

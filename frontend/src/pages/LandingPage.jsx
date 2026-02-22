@@ -145,6 +145,10 @@ export function LandingPage() {
       </nav>
 
       {/* Hero Section */}
+      {/* temporary update indicator to check deployment */}
+      <div className="w-full text-center bg-yellow-100 text-yellow-800 py-2 font-medium">
+        Mise à jour front : 22 février 2026 ✅
+      </div>
       <section className="pt-32 pb-20 px-6 relative overflow-hidden">
         <div className="absolute inset-0 hero-glow" />
         <div className="max-w-7xl mx-auto relative">

@@ -51,6 +51,20 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Bannière personnalisée Lockpass */}
+      <div style={{
+        background: 'linear-gradient(90deg, #fbbf24 0%, #f59e42 100%)',
+        color: '#1f2937',
+        padding: '18px',
+        textAlign: 'center',
+        fontWeight: 'bold',
+        fontSize: '1.25rem',
+        zIndex: 1000,
+        letterSpacing: '0.5px',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+      }}>
+        🚀 Bienvenue sur Lockpass ! <span style={{color:'#2563eb'}}>Protégez vos mots de passe en toute simplicité.</span>
+      </div>
       {/* Navbar */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
